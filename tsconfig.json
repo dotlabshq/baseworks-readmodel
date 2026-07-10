@@ -1,0 +1,8 @@
+{
+  "extends": "@baseworks/tsconfig/base",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}
