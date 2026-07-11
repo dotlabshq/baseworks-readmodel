@@ -1,6 +1,6 @@
 {
   "name": "@baseworks/readmodel",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "Declarative read models over an event log: _projections rules fold events into queryable tables, _policies gate a generic JSON query API (POST /v1/query/:name). Storage-agnostic (any libsql-shaped client), event-source-agnostic (any {type,streamId,tenant,payload} event).",
   "type": "module",
   "exports": {

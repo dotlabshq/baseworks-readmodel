@@ -77,6 +77,40 @@ filters, no URL limits):
 
 Operators: `eq ne gt gte lt lte like in`, nested `and` / `or`. `eq: null` → `IS NULL`.
 
+## Typed projections (Zod)
+
+Instead of hand-writing a `columns` map, declare a projection from a **Zod
+schema** — one source of truth for the row shape, reusable by the service, the
+SDK, and clients. `defineProjection` derives the SQLite columns and returns typed
+serialize/parse helpers; `jsonCol` stores a structured value as JSON text (rich
+type via `z.infer`, `JSON.stringify` on write, `JSON.parse` on read).
+
+```ts
+import { z } from 'zod'
+import { defineProjection, jsonCol } from '@baseworks/readmodel'
+
+export const AssetRow = z.object({
+  kind: z.string().nullable(),
+  status: z.string(),
+  unclaimed: z.boolean(),              // → integer (0/1)
+  registered_at: z.number().int().nullable(),
+  signals: jsonCol(z.array(SignalSchema)),   // → text (JSON)
+  tags: jsonCol(z.array(z.string())),
+})
+export type AssetRow = z.infer<typeof AssetRow>
+
+export const assets = defineProjection('assets', AssetRow, { on: {} })
+
+registry.saveProjection(assets.def)                                  // plain columns (persisted)
+upsertRow(db, registry, 'assets', tenant, id, assets.toColumns(row)) // rich → columns
+const rich = assets.fromRow(queryRow)                                // columns → rich (typed)
+```
+
+Zod → SQLite: `string`/`enum` → text, `number` → real (`.int()` → integer),
+`boolean` → integer, `jsonCol(...)` → text. A bare `object`/`array` throws — wrap
+it in `jsonCol`. `defineProjection` is additive: `spec.def` is exactly the plain
+`ProjectionDef` the engine persists and queries.
+
 ## Security invariants (each is tested)
 
 1. Names resolve only through the registry — `_projections`, `_policies`, `_rpc`
