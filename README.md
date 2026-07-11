@@ -9,7 +9,7 @@ sorted, paged, column-projected reads — row-scoped to the caller. New table =
 new definition row, **no new endpoints, no new code**.
 
 ```
-append(event) ──▶ applyEvent()  ──rules──▶  rm_<name> table ──▶ execQuery() ──▶ rows
+append(event) ──▶ applyEvent()  ──rules──▶  read_<name> table ──▶ execQuery() ──▶ rows
                   (mode A fold)                                  (policy AND-ed)
 ```
 
@@ -22,21 +22,23 @@ compatible with `@baseworks/eventstore`'s `StoredEvent`).
 - **Mode A (this package):** fold rules are data — `upsert` (payload paths /
   literals), `inc` counters, `delete`. Covers ~80% of read models. Rebuild is
   fully generic: the host can rebuild any projection from the log on its own.
-- **Mode B (not this package):** real domain folds (cross-aggregate walks,
-  invariants). The owning service computes the row and pushes it. This engine
-  must **never learn domain logic** — if a rule can't express it, it's mode B.
+- **Mode B (`upsertRow` / `deleteRow`):** real domain folds (cross-aggregate
+  walks, invariants, a state machine). The owning service computes the row and
+  pushes it through `upsertRow` — the *rules engine* still never learns domain
+  logic, but the registry stays the single source of truth for the table shape
+  (columns are validated, the `(tenant, id)` + `updated_at` spine is managed).
 
 ## Quick start
 
 ```ts
 import { createClient } from '@libsql/client'
-import { Registry, applyEvent, execQuery, rebuildProjection } from '@baseworks/readmodel'
+import { Registry, applyEvent, upsertRow, execQuery, rebuildProjection } from '@baseworks/readmodel'
 
 const db = createClient({ url: process.env.DB_URL! })
 const registry = new Registry(db)
 await registry.init()
 
-// 1. Projection = data. Registering it creates rm_notes AND whitelists "notes".
+// 1. Projection = data. Registering it creates read_notes AND whitelists "notes".
 await registry.saveProjection({
   name: 'notes',
   columns: { owner: 'text', text: 'text', created_at: 'integer' },
@@ -49,8 +51,11 @@ await registry.saveProjection({
 // 2. Policy = data. Deny-by-default; this grants "everyone sees their own rows".
 await registry.savePolicy({ name: 'notes', role: '*', using: 'owner = :auth_uid' })
 
-// 3. On every append, fold inline (read-your-writes):
+// 3a. Mode A — fold inline on every append (read-your-writes):
 await applyEvent(db, registry, storedEvent)
+
+// 3b. Mode B — the service computes the row itself and pushes it:
+await upsertRow(db, registry, 'notes', tenant, id, { owner, text, created_at })
 
 // 4. Serve the generic query endpoint:
 const result = await execQuery(db, registry, 'notes', requestBody, {
@@ -103,5 +108,6 @@ references a value the caller lacks **denies** (never widens).
 ## What's deliberately out (for now)
 
 - `_rpc` named parametric queries — table reserved, engine v2.
-- Mode B push API, lookup enrichment, catch-up checkpoints — the hosting
-  service's concern (e.g. eventstore-service) or later iterations.
+- A *remote* mode-B push endpoint (`upsertRow` is in-process today), lookup
+  enrichment, catch-up checkpoints — the hosting service's concern or later
+  iterations.

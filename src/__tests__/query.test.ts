@@ -133,7 +133,7 @@ describe('query surface', () => {
 describe('injection resistance', () => {
   it('rejects hostile select identifiers', async () => {
     await expect(
-      execQuery(db, registry, 'notes', { select: ['id; DROP TABLE rm_notes'] }, U1),
+      execQuery(db, registry, 'notes', { select: ['id; DROP TABLE read_notes'] }, U1),
     ).rejects.toBeInstanceOf(QueryValidationError)
   })
 
@@ -148,7 +148,7 @@ describe('injection resistance', () => {
 
   it('rejects hostile sort entries', async () => {
     await expect(
-      execQuery(db, registry, 'notes', { sort: ['id; DROP TABLE rm_notes'] }, U1),
+      execQuery(db, registry, 'notes', { sort: ['id; DROP TABLE read_notes'] }, U1),
     ).rejects.toBeInstanceOf(QueryValidationError)
   })
 

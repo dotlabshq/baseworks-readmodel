@@ -20,4 +20,5 @@ export type {
 } from './types.js'
 export { Registry } from './registry.js'
 export { applyEvent, rebuildProjection, rebuildTenant } from './projector.js'
+export { upsertRow, deleteRow } from './write.js'
 export { execQuery, type QueryResult } from './query.js'

@@ -62,7 +62,7 @@ export type OpRule = z.infer<typeof OpRuleSchema>
 export const ProjectionDefSchema = z.object({
   /** API name (`POST /v1/query/<name>`) and registry key. Never starts with _. */
   name: identifier,
-  /** Physical table. Defaults to `rm_<name>`. */
+  /** Physical table. Defaults to `read_<name>`. */
   table: identifier.optional(),
   /** Declared columns (besides the implicit tenant, id, updated_at). */
   columns: z.record(identifier, z.enum(['text', 'integer', 'real'])),
@@ -73,7 +73,7 @@ export type ProjectionDef = z.infer<typeof ProjectionDefSchema>
 
 /** Physical table for a definition. */
 export function tableOf(def: ProjectionDef): string {
-  return def.table ?? `rm_${def.name}`
+  return def.table ?? `read_${def.name}`
 }
 
 /**

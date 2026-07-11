@@ -23,7 +23,7 @@ function ev(type: string, streamId: string, payload: Record<string, unknown> = {
 }
 
 async function rows(where = '', args: unknown[] = []) {
-  const r = await db.execute({ sql: `SELECT * FROM rm_notes ${where} ORDER BY id`, args })
+  const r = await db.execute({ sql: `SELECT * FROM read_notes ${where} ORDER BY id`, args })
   return r.rows.map((x) => ({ ...x }))
 }
 
@@ -77,7 +77,7 @@ describe('projector — declarative fold (mode A)', () => {
       on: { CardAdded: { op: 'upsert', set: { color: '$.meta.color', label: '$.missing.path' } } },
     })
     await applyEvent(db, registry, ev('CardAdded', 'c1', { meta: { color: 'red' } }))
-    const r = await db.execute({ sql: 'SELECT * FROM rm_cards', args: [] })
+    const r = await db.execute({ sql: 'SELECT * FROM read_cards', args: [] })
     expect(r.rows[0]!['color']).toBe('red')
     expect(r.rows[0]!['label']).toBeNull()
   })
@@ -99,7 +99,7 @@ describe('projector — declarative fold (mode A)', () => {
     })
     await applyEvent(db, registry, ev('NoteAdded', 'n1', { owner: 'u1', text: 'x', createdAt: 1 }))
     expect(await rows()).toHaveLength(1)
-    const stats = await db.execute({ sql: 'SELECT * FROM rm_note_stats', args: [] })
+    const stats = await db.execute({ sql: 'SELECT * FROM read_note_stats', args: [] })
     expect(stats.rows[0]!['added']).toBe(1)
   })
 })
@@ -116,7 +116,7 @@ describe('rebuild — read models are disposable', () => {
     for (const e of log) await applyEvent(db, registry, e)
 
     // corrupt the read model
-    await db.execute({ sql: `UPDATE rm_notes SET text = 'corrupted', views = 999`, args: [] })
+    await db.execute({ sql: `UPDATE read_notes SET text = 'corrupted', views = 999`, args: [] })
 
     await rebuildProjection(db, registry, 'notes', 't1', log)
     const after = await rows()
