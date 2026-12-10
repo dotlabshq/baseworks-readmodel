@@ -22,7 +22,7 @@
   "devDependencies": {
     "@baseworks/tsconfig": "workspace:*",
     "@libsql/client": "^0.14.0",
-    "@types/node": "^25.9.3",
+    "@types/node": "^26.6.11",
     "tsup": "^8.5.1",
     "typescript": "^5.6.0",
     "vitest": "^4.1.9"
