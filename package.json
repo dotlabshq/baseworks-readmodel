@@ -2,13 +2,18 @@
   "name": "@baseworks/readmodel",
   "version": "0.4.0",
   "description": "Declarative read models over an event log: _projections rules fold events into queryable tables, _policies gate a generic JSON query API (POST /v1/query/:name). Storage-agnostic (any libsql-shaped client), event-source-agnostic (any {type,streamId,tenant,payload} event).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dotlabshq/baseworks-readmodel.git"
+  },
   "type": "module",
   "exports": {
     ".": "./dist/index.js"
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/__tests__"
   ],
   "scripts": {
     "build": "tsup",
